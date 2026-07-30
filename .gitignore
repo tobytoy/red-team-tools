@@ -216,3 +216,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+TMP/
+logs/*
+!logs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+configs/*.local.yaml
+.env
+

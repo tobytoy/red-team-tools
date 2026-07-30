@@ -1,0 +1,79 @@
+# Red Team Web Security Scanner - Hydra Configuration
+# Central configuration for all scanner components
+
+defaults:
+  - _self_
+
+# ─── General Settings ───────────────────────────────────────────────
+app:
+  name: "Red Team Web Security Scanner"
+  version: "1.0.0"
+  log_level: "INFO"          # DEBUG | INFO | WARNING | ERROR
+  log_file: "logs/app.log"
+  output_dir: "outputs"
+
+# ─── Tool Paths ──────────────────────────────────────────────────────
+tools:
+  httpx_bin: ""              # Leave empty for auto-detect via PATH / ~/go/bin
+  katana_bin: ""
+  nuclei_bin: ""
+
+# ─── HTTPX Scanner ───────────────────────────────────────────────────
+httpx:
+  timeout: 30                # seconds
+  threads: 50
+  retries: 2
+  follow_redirects: true
+  extra_flags:
+    - "-title"
+    - "-tech-detect"
+    - "-status-code"
+    - "-content-length"
+    - "-web-server"
+    - "-ip"
+    - "-cname"
+    - "-cdn"
+    - "-tls-grab"
+    - "-json"
+
+# ─── Katana Crawler ──────────────────────────────────────────────────
+katana:
+  depth: 3
+  concurrency: 10
+  timeout: 30                # seconds per request
+  headless: false            # set true for SPA/React/Vue sites
+  js_crawl: true
+  extra_flags:
+    - "-silent"
+    - "-json"
+
+# ─── SSLyze Analyzer ─────────────────────────────────────────────────
+sslyze:
+  timeout: 20
+  check_heartbleed: true
+  check_robot: true
+  check_tls_compression: true
+
+# ─── Nuclei Scanner ──────────────────────────────────────────────────
+nuclei:
+  rate_limit: 150            # requests per second
+  concurrency: 25
+  timeout: 10                # seconds
+  severity:                  # Filter by severity
+    - "critical"
+    - "high"
+    - "medium"
+    - "low"
+  extra_flags:
+    - "-silent"
+    - "-json"
+  # templates: ""            # Leave empty to use default nuclei templates
+
+# ─── AI Report Generator ─────────────────────────────────────────────
+ai:
+  provider: "openai"         # openai | claude
+  model: "gpt-4o"            # openai: gpt-4o / claude: claude-opus-4-5
+  max_tokens: 4096
+  temperature: 0.3
+  language: "zh-TW"          # Traditional Chinese output
+  # API keys should be set via .env or Streamlit sidebar — NOT here
