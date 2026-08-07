@@ -61,6 +61,15 @@ class HTTPXScanner:
             "-timeout", str(self.cfg.timeout),
             "-threads", str(self.cfg.threads),
             "-retries", str(self.cfg.retries),
+            "-title",
+            "-tech-detect",
+            "-status-code",
+            "-content-length",
+            "-response-time",
+            "-tls-probe",
+            "-json",
+            "-no-color",
+            "-include-response-header", "strict-transport-security,x-frame-options,x-content-type-options,content-security-policy,referrer-policy,x-powered-by,server",
         ]
 
         if self.cfg.follow_redirects:

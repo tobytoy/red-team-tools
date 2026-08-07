@@ -60,6 +60,9 @@ class KatanaScanner:
             "-depth", str(self.cfg.depth),
             "-concurrency", str(self.cfg.concurrency),
             "-timeout", str(self.cfg.timeout),
+            "-jsonl",
+            "-no-color",
+            "-silent",
         ]
 
         if self.cfg.headless:

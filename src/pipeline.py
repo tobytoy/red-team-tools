@@ -84,6 +84,7 @@ class ScanPipeline:
             "katana": {},
             "sslyze": {},
             "nuclei": {},
+            "simple_report": "",
             "ai_report": "",
             "scan_duration_sec": 0,
         }
@@ -148,21 +149,33 @@ class ScanPipeline:
             self._emit("nuclei", f"❌ Nuclei 掃描失敗：{exc}")
             results["nuclei"] = {"error": str(exc)}
 
-        # ── Phase 5: AI Report ──────────────────────────────────────
-        self._emit("ai", "🤖 生成 AI 安全報告（繁體中文）…")
-        try:
-            from src.ai.reporter import AIReporter
-            reporter = AIReporter(api_key=self.api_key, provider=self.provider)
-            results["ai_report"] = reporter.generate(results)
-            self._emit("ai", "✅ AI 報告生成完畢")
-        except Exception as exc:
-            self._emit("ai", f"❌ AI 報告生成失敗：{exc}")
-            results["ai_report"] = f"報告生成失敗：{exc}"
-
-        # ── Final: Save results ─────────────────────────────────────
+        # Record scan duration before report generation
         elapsed = round(time.time() - start_time, 1)
         results["scan_duration_sec"] = elapsed
 
+        # ── Phase 5: Local & AI Reports ─────────────────────────────
+        self._emit("report", "📝 生成純 Python 自動化報告 (SimpleReporter)…")
+        try:
+            from src.reporters import SimpleReporter
+            simple_reporter = SimpleReporter()
+            results["simple_report"] = simple_reporter.generate(results)
+            self._emit("report", "✅ 純 Python 自動化報告生成完成")
+        except Exception as exc:
+            self._emit("report", f"❌ 純 Python 報告生成失敗：{exc}")
+            results["simple_report"] = f"純 Python 報告生成失敗：{exc}"
+
+        if self.api_key:
+            self._emit("ai", "🤖 生成 AI 深度安全報告 (AIReporter)…")
+            try:
+                from src.ai.reporter import AIReporter
+                reporter = AIReporter(api_key=self.api_key, provider=self.provider)
+                results["ai_report"] = reporter.generate(results)
+                self._emit("ai", "✅ AI 報告生成完畢")
+            except Exception as exc:
+                self._emit("ai", f"❌ AI 報告生成失敗：{exc}")
+                results["ai_report"] = f"AI 報告生成失敗：{exc}"
+
+        # ── Final: Save results ─────────────────────────────────────
         output_path = self._save_results(target, results)
         logger.info(f"[Pipeline] ═══ Scan complete in {elapsed}s → {output_path} ═══")
         self._emit("done", f"🏁 掃描完成！耗時 {elapsed} 秒。報告已儲存至 {output_path}")
@@ -177,7 +190,7 @@ class ScanPipeline:
         self.on_progress(step, message, data)
 
     def _save_results(self, target: str, results: dict[str, Any]) -> Path:
-        """Persist scan results to outputs/ directory as JSON."""
+        """Persist scan results to outputs/ directory as JSON and Markdown/HTML/PDF."""
         output_dir = Path(self.cfg.app.output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -186,17 +199,37 @@ class ScanPipeline:
         timestamp = int(time.time())
         filename = output_dir / f"scan_{host}_{timestamp}.json"
 
-        # Exclude the full ai_report from JSON (save as separate .md)
-        json_results = {k: v for k, v in results.items() if k != "ai_report"}
+        # Exclude full report strings from JSON
+        json_results = {k: v for k, v in results.items() if k not in ("ai_report", "simple_report")}
         with open(filename, "w", encoding="utf-8") as f:
             json.dump(json_results, f, ensure_ascii=False, indent=2)
 
+        from src.report_generator import ReportGenerator
+        rg = ReportGenerator()
+
+        # Save Simple Report
+        if results.get("simple_report"):
+            simple_path = output_dir / f"report_{host}_{timestamp}_simple.md"
+            with open(simple_path, "w", encoding="utf-8") as f:
+                f.write(results["simple_report"])
+            logger.info(f"[Pipeline] Simple report saved → {simple_path}")
+            try:
+                html_path = rg.md_to_html(simple_path, title=f"資安評估報告(簡易版) - {host}")
+                rg.html_to_pdf(html_path)
+            except Exception as exc:
+                logger.warning(f"[Pipeline] Simple report HTML/PDF conversion skipped: {exc}")
+
+        # Save AI Report if generated
         if results.get("ai_report"):
-            report_path = output_dir / f"report_{host}_{timestamp}.md"
-            with open(report_path, "w", encoding="utf-8") as f:
-                f.write(f"# 資安評估報告\n\n**掃描目標：** {target}\n\n")
+            ai_path = output_dir / f"report_{host}_{timestamp}.md"
+            with open(ai_path, "w", encoding="utf-8") as f:
                 f.write(results["ai_report"])
-            logger.info(f"[Pipeline] AI report saved → {report_path}")
+            logger.info(f"[Pipeline] AI report saved → {ai_path}")
+            try:
+                html_path = rg.md_to_html(ai_path, title=f"資安評估與滲透測試分析報告 - {host}")
+                rg.html_to_pdf(html_path)
+            except Exception as exc:
+                logger.warning(f"[Pipeline] AI report HTML/PDF conversion skipped: {exc}")
 
         return filename
 

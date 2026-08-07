@@ -34,7 +34,15 @@ httpx:
     - "-cname"
     - "-cdn"
     - "-tls-grab"
-    - "-json"
+    - "-j"
+    - "-irh"
+    - "strict-transport-security"
+    - "-irh"
+    - "x-frame-options"
+    - "-irh"
+    - "x-content-type-options"
+    - "-irh"
+    - "content-security-policy"
 
 # ─── Katana Crawler ──────────────────────────────────────────────────
 katana:
@@ -45,7 +53,7 @@ katana:
   js_crawl: true
   extra_flags:
     - "-silent"
-    - "-json"
+    - "-j"
 
 # ─── SSLyze Analyzer ─────────────────────────────────────────────────
 sslyze:
@@ -66,7 +74,7 @@ nuclei:
     - "low"
   extra_flags:
     - "-silent"
-    - "-json"
+    - "-j"
   # templates: ""            # Leave empty to use default nuclei templates
 
 # ─── AI Report Generator ─────────────────────────────────────────────

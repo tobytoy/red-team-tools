@@ -75,6 +75,9 @@ class NucleiScanner:
             "-concurrency", str(self.cfg.concurrency),
             "-timeout", str(self.cfg.timeout),
             "-severity", severity_str,
+            "-jsonl",
+            "-no-color",
+            "-silent",
         ]
 
         if self.cfg.get("templates"):

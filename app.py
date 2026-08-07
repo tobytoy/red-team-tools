@@ -537,23 +537,49 @@ if st.session_state.scan_done and st.session_state.scan_results:
         else:
             st.success("🎉 未發現漏洞")
 
-    # AI Report Tab
+    # Report Tab
     with tab_report:
-        ai_report = results.get("ai_report", "")
-        if ai_report and not ai_report.startswith("❌"):
-            st.markdown("#### 🤖 AI 資安評估報告（繁體中文）")
-            st.markdown(ai_report)
-            st.download_button(
-                label="📥 下載 Markdown 報告",
-                data=ai_report,
-                file_name=f"security_report_{int(time.time())}.md",
-                mime="text/markdown",
-            )
-        elif ai_report.startswith("❌"):
-            st.error(ai_report)
-            st.info("💡 **本地 AI Skill 分析模式指示**：\n掃描 JSON 已儲存於 `outputs/` 資料夾，你可以直接讓對話中的 AI 讀取 `.agents/skills/local_security_reporter/SKILL.md` 規範並分析對應的 `outputs/scan_*.json` 檔案。")
-        else:
-            st.info("💡 掃描 JSON 已儲存於 `outputs/`。可隨時提供 `outputs/scan_*.json` 給 AI，AI 將會使用 `.agents/skills/local_security_reporter/SKILL.md` 的格式規範生成完整報告。")
+        simple_rep = results.get("simple_report", "")
+        ai_rep = results.get("ai_report", "")
+
+        st.markdown("#### 📄 自動化資安評估報告")
+        
+        # Notice box regarding simple vs detailed report
+        st.info(
+            "💡 **報告說明**：目前顯示的是由純 Python 規則引擎 (SimpleReporter) 秒級產出的【簡易版報告】。\n"
+            "• 報告對應之 **HTML** (藍色專業主題) 與 **PDF** 檔案已自動儲存於 `outputs/` 目錄中。\n"
+            "• 如需包含完整 PoC、專屬程式碼與深度趨勢分析的【詳細版報告】，可在左側邊欄輸入 API Key 執行線上 AI 分析，或於對話中指示 AI 載入 `.agents/skills/local_security_reporter/SKILL.md` 讀取 `scan_*.json` 來產出。"
+        )
+
+        rep_tabs = st.tabs(["📝 簡易版報告 (Python 規則引擎)", "🤖 詳細版報告 (AI 生成)"])
+
+        with rep_tabs[0]:
+            if simple_rep:
+                st.markdown(simple_rep)
+                st.download_button(
+                    label="📥 下載簡易版 Markdown 報告",
+                    data=simple_rep,
+                    file_name=f"report_simple_{int(time.time())}.md",
+                    mime="text/markdown",
+                    key="dl_simple_md",
+                )
+            else:
+                st.warning("尚無簡易版報告資料。")
+
+        with rep_tabs[1]:
+            if ai_rep and not ai_rep.startswith("❌"):
+                st.markdown(ai_rep)
+                st.download_button(
+                    label="📥 下載詳細版 Markdown 報告",
+                    data=ai_rep,
+                    file_name=f"report_ai_{int(time.time())}.md",
+                    mime="text/markdown",
+                    key="dl_ai_md",
+                )
+            elif ai_rep.startswith("❌"):
+                st.error(ai_rep)
+            else:
+                st.info("💡 尚未執行線上 AI 詳細報告分析。您可以在左側邊欄填入 API Key 後重新掃描，或使用本地 Agent 載入 Skill 進行生成。")
 
     # JSON Export
     st.divider()
