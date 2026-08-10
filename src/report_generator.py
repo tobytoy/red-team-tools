@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from src.koboyo_icons import enhance_html_with_koboyo_icons
 from src.logger import get_logger
 
 logger = get_logger("red_team_scanner.report_generator")
@@ -32,7 +33,8 @@ class ReportGenerator:
             md_content = f.read()
 
         html_body = self._markdown_to_html_simple(md_content)
-        full_html = self._wrap_html_template(html_body, title=title)
+        enhanced_body = enhance_html_with_koboyo_icons(html_body)
+        full_html = self._wrap_html_template(enhanced_body, title=title)
 
         html_path = md_file.with_suffix(".html")
         with open(html_path, "w", encoding="utf-8") as f:
@@ -91,6 +93,22 @@ class ReportGenerator:
 
     def _wrap_html_template(self, content: str, title: str) -> str:
         """Wrap HTML body in professional dark theme report CSS template."""
+        pygments_css = ""
+        try:
+            from pygments.formatters import HtmlFormatter
+            pygments_css = HtmlFormatter(style="monokai").get_style_defs(".codehilite")
+        except Exception:
+            pass
+
+        import base64
+        bg_file = Path(__file__).resolve().parent.parent / "assets" / "images" / "report_bg_border.png"
+        if not bg_file.exists():
+            bg_file = Path(__file__).resolve().parent.parent / "outputs" / "report_bg_border.png"
+        bg_data_uri = ""
+        if bg_file.exists():
+            b64_str = base64.b64encode(bg_file.read_bytes()).decode("utf-8")
+            bg_data_uri = f"data:image/png;base64,{b64_str}"
+
         return f"""<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -103,39 +121,46 @@ class ReportGenerator:
   }}
 
   @page {{
-    size: A4;
-    margin: 20mm 15mm 20mm 15mm;
-    background-color: #0B0F19;
+    size: A4 portrait;
+    margin: 36mm 28mm 30mm 28mm;
+    background-image: url("{bg_data_uri}");
+    background-size: 210mm 297mm;
+    background-position: -28mm -36mm;
+    background-repeat: no-repeat;
     @bottom-right {{
       content: counter(page) " / " counter(pages);
       font-family: "Noto Sans TC Local", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
-      font-size: 9pt;
-      color: #64748B;
+      font-size: 8.5pt;
+      color: #94A3B8;
+      vertical-align: top;
+      padding-top: 4mm;
     }}
     @bottom-left {{
       content: "機密文件 • 資安評估報告";
       font-family: "Noto Sans TC Local", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
-      font-size: 9pt;
-      color: #64748B;
+      font-size: 8.5pt;
+      color: #94A3B8;
+      vertical-align: top;
+      padding-top: 4mm;
     }}
   }}
 
   body {{
     font-family: "Noto Sans TC Local", "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: #CBD5E1;
+    color: #E2E8F0;
     line-height: 1.6;
-    font-size: 10.5pt;
-    background-color: #0B0F19;
+    font-size: 10pt;
+    background-color: transparent !important;
     margin: 0;
     padding: 0;
   }}
 
   h1 {{
     font-size: 18pt;
-    color: #00D4FF;
-    border-bottom: 2px solid #0284C7;
+    color: #F59E0B;
+    border-bottom: 2px solid #D97706;
     padding-bottom: 8px;
-    margin-top: 35px;
+    margin-top: 0;
     margin-bottom: 16px;
     page-break-after: avoid;
   }}
@@ -143,7 +168,7 @@ class ReportGenerator:
   h2 {{
     font-size: 14pt;
     color: #38BDF8;
-    border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.25);
     padding-bottom: 4px;
     margin-top: 25px;
     margin-bottom: 12px;
@@ -152,7 +177,7 @@ class ReportGenerator:
 
   h3 {{
     font-size: 12pt;
-    color: #F1F5F9;
+    color: #F8FAFC;
     margin-top: 20px;
     margin-bottom: 10px;
     page-break-after: avoid;
@@ -162,7 +187,7 @@ class ReportGenerator:
     margin-top: 0;
     margin-bottom: 12px;
     text-align: justify;
-    color: #CBD5E1;
+    color: #E2E8F0;
   }}
 
   code {{
@@ -173,28 +198,48 @@ class ReportGenerator:
     padding: 2px 6px;
     border-radius: 4px;
     font-size: 9.5pt;
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
   }}
 
-  pre {{
-    background-color: #0F172A;
-    color: #F8FAFC;
-    border: 1px solid #1E293B;
-    border-left: 4px solid #0EA5E9;
-    padding: 12px 16px;
-    border-radius: 6px;
-    overflow-x: auto;
-    font-family: "JetBrains Mono", "Courier New", Courier, monospace;
-    font-size: 9pt;
-    line-height: 1.4;
-    page-break-inside: avoid;
+  pre, .codehilite pre {{
+    background-color: #0B132B !important;
+    color: #F8FAFC !important;
+    border: 1px solid #1E293B !important;
+    border-left: 4px solid #F59E0B !important;
+    padding: 12px 16px !important;
+    border-radius: 6px !important;
+    font-family: "JetBrains Mono", "Courier New", Courier, monospace !important;
+    font-size: 9pt !important;
+    line-height: 1.4 !important;
+    page-break-inside: avoid !important;
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
+    overflow-wrap: break-word !important;
+    word-wrap: break-word !important;
   }}
 
-  pre code {{
-    background-color: transparent;
-    border: none;
-    color: inherit;
-    padding: 0;
+  pre code, .codehilite pre code {{
+    background-color: transparent !important;
+    border: none !important;
+    color: inherit !important;
+    padding: 0 !important;
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
+    overflow-wrap: break-word !important;
   }}
+
+  /* Pygments Syntax Highlighting Theme (Monokai Dark) */
+  {pygments_css}
+
+  /* Custom Syntax Overrides for Clear Contrast */
+  .codehilite .nt {{ color: #F92672 !important; font-weight: bold; }} /* Tag name */
+  .codehilite .na {{ color: #A6E22E !important; }}                     /* Attribute */
+  .codehilite .s, .codehilite .s1, .codehilite .s2 {{ color: #E6DB74 !important; }} /* String */
+  .codehilite .k, .codehilite .kd, .codehilite .kr {{ color: #66D9EF !important; font-weight: bold; }} /* Keyword */
+  .codehilite .c, .codehilite .c1, .codehilite .cm {{ color: #75715E !important; font-style: italic; }} /* Comment */
+  .codehilite .m, .codehilite .mi, .codehilite .mf {{ color: #AE81FF !important; }} /* Number */
+  .codehilite .o {{ color: #F92672 !important; }}                     /* Operator */
 
   table {{
     width: 100%;
@@ -208,37 +253,38 @@ class ReportGenerator:
   }}
 
   th {{
-    background-color: #0284C7;
-    color: #FFFFFF;
+    background-color: #1E293B;
+    color: #FBBF24;
     font-weight: 600;
     text-align: left;
     padding: 10px 12px;
-    border: 1px solid #0284C7;
+    border: 1px solid #334155;
+    border-bottom: 2px solid #F59E0B;
   }}
 
   td {{
     padding: 9px 12px;
     border: 1px solid #1E293B;
     vertical-align: top;
-    color: #CBD5E1;
+    color: #E2E8F0;
   }}
 
   tr:nth-child(even) {{
-    background-color: #162032;
+    background-color: #131C2E;
   }}
 
   blockquote {{
     margin: 16px 0;
     padding: 12px 16px;
-    background-color: #131C2E;
-    border-left: 4px solid #0EA5E9;
-    color: #93C5FD;
+    background-color: rgba(30, 41, 59, 0.6);
+    border-left: 4px solid #F59E0B;
+    color: #FDE68A;
     border-radius: 0 6px 6px 0;
   }}
 
   blockquote p {{
     margin: 0;
-    color: #93C5FD;
+    color: #FDE68A;
   }}
 
   ul, ol {{
@@ -257,6 +303,88 @@ class ReportGenerator:
     border-top: 1px solid #1E293B;
     margin: 30px 0;
   }}
+
+  /* Koboyo Icons & Badges Styling */
+  .koboyo-icon {{
+    display: inline-block;
+    vertical-align: middle;
+  }}
+
+  .h2-icon-wrap {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 6px;
+    margin-right: 8px;
+  }}
+
+  .koboyo-title-icon {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 8px;
+    margin-right: 10px;
+  }}
+
+  .koboyo-badge {{
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    font-size: 8.5pt;
+    font-weight: 700;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+  }}
+
+  .badge-critical {{
+    background-color: rgba(239, 68, 68, 0.18);
+    color: #FCA5A5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+  }}
+
+  .badge-high {{
+    background-color: rgba(249, 115, 22, 0.18);
+    color: #FDBA74;
+    border: 1px solid rgba(249, 115, 22, 0.4);
+  }}
+
+  .badge-medium {{
+    background-color: rgba(234, 179, 8, 0.18);
+    color: #FDE047;
+    border: 1px solid rgba(234, 179, 8, 0.4);
+  }}
+
+  .badge-low {{
+    background-color: rgba(59, 130, 246, 0.18);
+    color: #93C5FD;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+  }}
+
+  .badge-info {{
+    background-color: rgba(100, 116, 139, 0.18);
+    color: #CBD5E1;
+    border: 1px solid rgba(100, 116, 139, 0.4);
+  }}
+
+  .koboyo-status {{
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+  }}
+
+  .status-pass {{ color: #34D399; }}
+  .status-fail {{ color: #F87171; }}
+  .status-warn {{ color: #FBBF24; }}
 </style>
 </head>
 <body style="background-color: #0B0F19;">
